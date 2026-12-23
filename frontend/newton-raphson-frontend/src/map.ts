@@ -3,6 +3,8 @@ import "leaflet/dist/leaflet.css";
 import type {config} from "./model.ts";
 import {MAP_CONFIG as MC, DEFAULTS} from "./constants.ts";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+
 let tileLayer: L.TileLayer | null = null;
 
 function buildTileUrl(configObj: config) {
@@ -13,7 +15,7 @@ function buildTileUrl(configObj: config) {
       }
   });
 
-  return `http://127.0.0.1:8000/api/tiles/{z}/{x}/{y}.png?${params.toString()}`;
+  return `${API_BASE_URL}/api/tiles/{z}/{x}/{y}.png?${params.toString()}`;
 }
 
 const DEFAULT_CONFIG: config = {
