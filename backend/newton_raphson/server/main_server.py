@@ -4,6 +4,7 @@ try:
 except ImportError:
     raise ImportError("Install requirements/http-server to run FastAPI webserver")
 
+import os
 from contextlib import asynccontextmanager
 from typing import (
     Annotated,
@@ -19,7 +20,7 @@ from fastapi import (
     Request,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.responses import StreamingResponse
+from starlette.responses import Response
 
 from ..compute.data_models import Task
 from ..compute.entrypoints import EntrypointsManager
@@ -39,7 +40,7 @@ MAX_COEFFICIENTS = 11  # degree 10
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.epm = EntrypointsManager()
-    app.state.epm.spawn_local_workers_pool(4)
+    app.state.epm.spawn_local_workers_pool(int(os.getenv("WORKERS", "4")))
 
     yield
     app.state.epm.kill_all_workers()
@@ -81,7 +82,7 @@ def get_tiles(
         raise RuntimeError("Task failed, probably timeout")
     _, result = result
     buffer = produce_png_buffer_from_rcm(result)
-    return StreamingResponse(buffer, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+    return Response(buffer.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 if __name__ == "__main__":

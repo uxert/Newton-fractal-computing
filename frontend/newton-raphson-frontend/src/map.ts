@@ -22,6 +22,28 @@ const DEFAULT_CONFIG: config = {
     iterations: DEFAULTS.DEFAULT_ITERS,
 }
 
+function addCursorCoordinates(map: L.Map) {
+  const label = L.DomUtil.create("div", "cursor-coordinates");
+  const control = new L.Control({ position: "bottomleft" });
+  control.onAdd = () => label;
+  control.addTo(map);
+
+  let coordinates = "";
+  const render = () => {
+    label.textContent = `Zoom: ${map.getZoom()}${coordinates}`;
+  };
+  render();
+  map.on("zoomend", render);
+
+  map.on("mousemove", (event) => {
+    // At zoom 0 a tile has side 1 and tile 0/0 starts at -0.5, see get_zxy_complex_space_offset in the backend
+    const tile = map.project(event.latlng, 0).divideBy(MC.TILE_SIZE);
+    const digits = 3 + Math.ceil(map.getZoom() * Math.log10(2));  // more digits when zoomed in
+    coordinates = `, Re: ${(tile.x - 0.5).toFixed(digits)}, Im: ${(tile.y - 0.5).toFixed(digits)}`;
+    render();
+  });
+}
+
 export function createMap(elementId: string) {
   const MyCRS = L.extend({}, L.CRS.Simple, {
     transformation: new L.Transformation(40, 0, -40, 0),
@@ -39,6 +61,8 @@ export function createMap(elementId: string) {
     maxZoom: MC.MAX_ZOOM,
     attribution: "me",
   }).addTo(map);
+
+  addCursorCoordinates(map);
 
   return map;
 }
