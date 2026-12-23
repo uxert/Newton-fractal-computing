@@ -7,6 +7,12 @@ export const DEFAULTS = {
     DEFAULT_ITERS: 50,
 }
 
+// Keep in sync with the limits in backend/newton_raphson/server/main_server.py
+export const LIMITS = {
+    MAX_N: 800,
+    MAX_ITERS: 150,
+}
+
 export const MAP_CONFIG = {
     MIN_ZOOM: 0,
     MAX_ZOOM: 30,

@@ -1,7 +1,11 @@
 import { formatPolynomial, parseCoefficients } from "./polynomial";
 import { setParameters } from "./map";
 import type {config} from "./model.ts";
-import {DEFAULTS} from "./constants.ts";
+import {DEFAULTS, LIMITS} from "./constants.ts";
+
+function isIntegerInRange(value: number, max: number): boolean {
+  return Number.isInteger(value) && value >= 1 && value <= max;
+}
 
 export function createConfigPanel(elementId: string) {
   const panel = document.querySelector<HTMLDivElement>(`#${elementId}`);
@@ -31,22 +35,26 @@ panel.innerHTML = `
 
     <div id="polynomial-preview"></div>
 
-    <label>
+    <label title="Max ${LIMITS.MAX_N}, which already produces a very sharp image">
       Pixels per unit (resolution)
       <input
         id="n"
         type="number"
         value="${DEFAULTS.DEFAULT_N}"
         placeholder="${DEFAULTS.DEFAULT_N}"
+        min="1"
+        max="${LIMITS.MAX_N}"
       />
     </label>
 
-    <label>
+    <label title="Max ${LIMITS.MAX_ITERS}">
       Iterations
       <input
         id="iterations"
         type="number"
         value="${DEFAULTS.DEFAULT_ITERS}"
+        min="1"
+        max="${LIMITS.MAX_ITERS}"
       />
     </label>
 
@@ -121,6 +129,15 @@ panel.innerHTML = `
       status.textContent = "Invalid coefficients";
       return;
     }
+    if (!isIntegerInRange(nInput.valueAsNumber, LIMITS.MAX_N)) {
+      status.textContent = `Resolution must be an integer from 1 to ${LIMITS.MAX_N}`;
+      return;
+    }
+    if (!isIntegerInRange(iterationsInput.valueAsNumber, LIMITS.MAX_ITERS)) {
+      status.textContent = `Iterations must be an integer from 1 to ${LIMITS.MAX_ITERS}`;
+      return;
+    }
+    status.textContent = "";
     const configObj: config = {
         coeffs: coefficients,
         n: nInput.valueAsNumber,

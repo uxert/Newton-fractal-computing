@@ -5,11 +5,15 @@ except ImportError:
     raise ImportError("Install requirements/http-server to run FastAPI webserver")
 
 from contextlib import asynccontextmanager
-from typing import cast
+from typing import (
+    Annotated,
+    cast,
+)
 
 import numpy as np
 from fastapi import (
     FastAPI,
+    Query,
     Request,
 )
 from starlette.responses import StreamingResponse
@@ -20,6 +24,11 @@ from ..compute.utils import (
     get_zxy_complex_space_offset,
     produce_png_buffer_from_rcm,
 )
+
+
+# Keep in sync with LIMITS in the frontend's constants.ts
+MAX_N = 800
+MAX_ITERATIONS = 150
 
 
 @asynccontextmanager
@@ -45,12 +54,10 @@ def get_tiles(
         request: Request,
         z: int, x: float, y: float,
         coeffs: str,
-        n: str,
-        iterations: str
+        n: Annotated[int, Query(ge=1, le=MAX_N)],
+        iterations: Annotated[int, Query(ge=1, le=MAX_ITERATIONS)],
 ):
     coefficients = [float(x) for x in coeffs.split(",")]
-    n = int(n)
-    iterations = int(iterations)
     real, img = get_zxy_complex_space_offset(z, x, y, n)
     task = Task(0, np.polynomial.Polynomial(coefficients), real, img, iterations=iterations)
     result = get_entrypoints_manager(request).submit_task_to_local_pool_and_wait(task, timeout_secs=2)
