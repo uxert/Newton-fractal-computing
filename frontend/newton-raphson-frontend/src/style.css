@@ -84,3 +84,9 @@ body,
     transform: rotate(360deg);
   }
 }
+
+.cursor-coordinates {
+  padding: 2px 6px;
+  background: white;
+  border-radius: 4px;
+}
