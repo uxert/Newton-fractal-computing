@@ -20,7 +20,7 @@ from fastapi import (
     Request,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.responses import StreamingResponse
+from starlette.responses import Response
 
 from ..compute.data_models import Task
 from ..compute.entrypoints import EntrypointsManager
@@ -82,7 +82,7 @@ def get_tiles(
         raise RuntimeError("Task failed, probably timeout")
     _, result = result
     buffer = produce_png_buffer_from_rcm(result)
-    return StreamingResponse(buffer, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+    return Response(buffer.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 if __name__ == "__main__":
