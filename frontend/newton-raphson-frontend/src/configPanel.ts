@@ -1,3 +1,4 @@
+import L from "leaflet";
 import { formatPolynomial, parseCoefficients } from "./polynomial";
 import { setParameters } from "./map";
 import type {config} from "./model.ts";
@@ -84,11 +85,15 @@ panel.innerHTML = `
 
   minimizeBtn.addEventListener("click", () => {
     setConfigMinimized(true);
+    L.DomUtil.setPosition(panel, L.point(0, 0)); // undo dragging, back to the corner
   });
 
   fab.addEventListener("click", () => {
     setConfigMinimized(false);
   });
+
+  // drag the panel by its header
+  new L.Draggable(panel, panel.querySelector<HTMLElement>(".config-header")!).enable();
 
   // Inputs
 

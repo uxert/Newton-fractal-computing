@@ -36,6 +36,8 @@ body,
 }
 
 .config-header {
+  cursor: move;
+  touch-action: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
