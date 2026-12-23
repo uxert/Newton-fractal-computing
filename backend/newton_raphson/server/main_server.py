@@ -4,6 +4,7 @@ try:
 except ImportError:
     raise ImportError("Install requirements/http-server to run FastAPI webserver")
 
+import os
 from contextlib import asynccontextmanager
 from typing import (
     Annotated,
@@ -39,7 +40,7 @@ MAX_COEFFICIENTS = 11  # degree 10
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.epm = EntrypointsManager()
-    app.state.epm.spawn_local_workers_pool(4)
+    app.state.epm.spawn_local_workers_pool(int(os.getenv("WORKERS", "4")))
 
     yield
     app.state.epm.kill_all_workers()
