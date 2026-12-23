@@ -67,12 +67,25 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/newton-raphson-frontend/package-lock.json
       - run: npm ci
-      - run: npm run build
+      # Relative asset paths, because Pages serves the site from a subdirectory
+      - run: npm run build -- --base=./
         env:
           # Public backend URL without a trailing slash; falls back to localhost when unset
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-pages-artifact@v5
         with:
-          name: frontend-static
           path: frontend/newton-raphson-frontend/dist
-          if-no-files-found: error
+
+  deploy-pages:
+    needs: static-frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
