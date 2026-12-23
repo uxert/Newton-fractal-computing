@@ -27,7 +27,7 @@ The app features:
 
 ## Demo
 **Demo is available at [GitHub pages](https://l.messenger.com/l.php?u=https%3A%2F%2Fuxert.github.io%2FNewton-fractal-computing%2F&h=AUCW5fjEJkff4Hje1freNhc1X8oJ9xSnktLRBMYDkx7TozniOoD1Bt5MW-pSq8VQ4Rp7LMtdNXMDCNYtLiumP0M9jNQUEsx-ZB1Z4QxN9HiKHc8rR85l2mYc19kLMNE).**
-Please note that due to compute generally being not free, the app will launch with limited (but still ok) resolution and increasing it will cause it to operate slowly.
+Please note that due to compute generally being not free, the demo is launched with limited resources, so some delays in tile loading might be visible.
 You might need to wait for the backend to spin up but this usually takes few seconds at most.
 
 
