@@ -21,9 +21,15 @@ Later I went for the more practical approach of interactive zoom instead of one 
 ## Features
 The app features:
 - ability to visualize Newton's fractals for any real-valued polynomials up to the degree of 10. Support for complex coefficients in progress!
-- any number of Newton_Raphson iterations
+- customizable number of Newton_Raphson iterations
 - interactive rendering with deep zoom and panning
 - dynamic resolution change
+
+## Demo
+**Demo is available at [GitHub pages](https://l.messenger.com/l.php?u=https%3A%2F%2Fuxert.github.io%2FNewton-fractal-computing%2F&h=AUCW5fjEJkff4Hje1freNhc1X8oJ9xSnktLRBMYDkx7TozniOoD1Bt5MW-pSq8VQ4Rp7LMtdNXMDCNYtLiumP0M9jNQUEsx-ZB1Z4QxN9HiKHc8rR85l2mYc19kLMNE).**
+Please note that due to compute generally being not free, the app will launch with limited (but still ok) resolution and increasing it will cause it to operate slowly.
+You might need to wait for the backend to spin up but this usually takes few seconds at most.
+
 
 ## How to use
 
