@@ -38,7 +38,8 @@ class EntrypointsManager:
             if future is None:
                 return None
             return future.result(timeout=timeout_secs)
-        except TimeoutError or CancelledError:
+        except (TimeoutError, CancelledError):
+            future.cancel()
             return None
 
 
