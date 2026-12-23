@@ -13,6 +13,7 @@ export const DEFAULTS = {
 export const LIMITS = {
     MAX_N: 800,
     MAX_ITERS: 150,
+    MAX_COEFFICIENTS: 11, // degree 10
 }
 
 export const MAP_CONFIG = {

@@ -125,7 +125,7 @@ panel.innerHTML = `
     const coefficients = parseCoefficients(coefficientsInput.value);
     console.log("Button sth sth")
 
-    if (!coefficients) {
+    if (!coefficients || coefficients.length < 1 || coefficients.length > LIMITS.MAX_COEFFICIENTS) {
       status.textContent = "Invalid coefficients";
       return;
     }
