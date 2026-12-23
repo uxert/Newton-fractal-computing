@@ -16,6 +16,7 @@ from fastapi import (
     Query,
     Request,
 )
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import StreamingResponse
 
 from ..compute.data_models import Task
@@ -40,6 +41,8 @@ async def lifespan(app: FastAPI):
     app.state.epm.kill_all_workers()
 
 app = FastAPI(lifespan=lifespan)
+# The frontend is served from a different origin and needs CORS to read the health check
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
 #  bare app.state doesn't support typing
 def get_entrypoints_manager(request: Request) -> EntrypointsManager:
@@ -48,6 +51,10 @@ def get_entrypoints_manager(request: Request) -> EntrypointsManager:
 @app.get("/")
 def read_root():
     return {"Hello": "World"}
+
+@app.get("/api/health")
+async def health():
+    return {"status": "ok"}
 
 @app.get("/api/tiles/{z}/{x}/{y}.png")
 def get_tiles(
