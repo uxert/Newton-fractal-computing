@@ -4,6 +4,8 @@ try:
 except ImportError:
     raise ImportError("Install requirements/http-server to run FastAPI webserver")
 
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from typing import (
@@ -19,6 +21,7 @@ from fastapi import (
     Query,
     Request,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import Response
 
@@ -35,6 +38,9 @@ MAX_N = 800
 MAX_ITERATIONS = 150
 MAX_ZOOM = 30
 MAX_COEFFICIENTS = 11  # degree 10
+
+# hardcoded so that logging sets up correctly even when launching this module directly (gets name __main__ then)
+logger = logging.getLogger("newton_raphson.server.main_server")
 
 
 @asynccontextmanager
@@ -61,8 +67,12 @@ def read_root():
 async def health():
     return {"status": "ok"}
 
+async def _wait_for_disconnect(request: Request) -> None:
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
 @app.get("/api/tiles/{z}/{x}/{y}.png")
-def get_tiles(
+async def get_tiles(
         request: Request,
         z: Annotated[int, Path(ge=0, le=MAX_ZOOM)], x: float, y: float,
         coeffs: str,
@@ -77,11 +87,26 @@ def get_tiles(
         raise HTTPException(422, f"at most {MAX_COEFFICIENTS} coefficients are allowed")
     real, img = get_zxy_complex_space_offset(z, x, y, n)
     task = Task(0, np.polynomial.Polynomial(coefficients), real, img, iterations=iterations)
-    result = get_entrypoints_manager(request).submit_task_to_local_pool_and_wait(task, timeout_secs=5)
-    if result is None:
+    future = get_entrypoints_manager(request).submit_task_to_local_pool_nowait(task)
+    if future is None:
+        raise RuntimeError("Local workers are not running")
+    asyncio_future = asyncio.wrap_future(future)
+    disconnect = asyncio.create_task(_wait_for_disconnect(request))
+    try:
+        done, _ = await asyncio.wait({asyncio_future, disconnect}, timeout=5, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        disconnect.cancel()
+    if asyncio_future not in done:
+        # Removes the task only if it hasn't started yet; a running task finishes and its result is dropped
+        removed_from_queue = future.cancel()
+        cancel_reason = "client disconnected" if disconnect in done else "timeout"
+        logger.info(f"Tile {z}/{x}/{y} cancelled ({cancel_reason}), removed from queue: {removed_from_queue}")
+        if disconnect in done:
+            return Response(status_code=499)  # client closed the request, nobody will read this
         raise RuntimeError("Task failed, probably timeout")
-    _, result = result
-    buffer = produce_png_buffer_from_rcm(result)
+    logger.info(f"Tile {z}/{x}/{y} finished")
+    _, result = asyncio_future.result()
+    buffer = await run_in_threadpool(produce_png_buffer_from_rcm, result)
     return Response(buffer.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
