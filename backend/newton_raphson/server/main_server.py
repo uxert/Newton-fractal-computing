@@ -6,6 +6,7 @@ except ImportError:
 
 import asyncio
 import logging
+import math
 import os
 from contextlib import asynccontextmanager
 from typing import (
@@ -83,6 +84,8 @@ async def get_tiles(
         coefficients = [float(x) for x in coeffs.split(",")]
     except ValueError:
         raise HTTPException(422, "coeffs must be comma-separated numbers")
+    if not all(math.isfinite(c) for c in coefficients):
+        raise HTTPException(422, "coeffs must be finite numbers")
     if len(coefficients) > MAX_COEFFICIENTS:
         raise HTTPException(422, f"at most {MAX_COEFFICIENTS} coefficients are allowed")
     real, img = get_zxy_complex_space_offset(z, x, y, n)
