@@ -72,14 +72,8 @@ async def _wait_for_disconnect(request: Request) -> None:
     while (await request.receive())["type"] != "http.disconnect":
         pass
 
-@app.get("/api/tiles/{z}/{x}/{y}.png")
-async def get_tiles(
-        request: Request,
-        z: Annotated[int, Path(ge=0, le=MAX_ZOOM)], x: float, y: float,
-        coeffs: str,
-        n: Annotated[int, Query(ge=1, le=MAX_N)],
-        iterations: Annotated[int, Query(ge=1, le=MAX_ITERATIONS)],
-):
+
+def validate_tile_request(coeffs: str) -> list[float]:
     try:
         coefficients = [float(x) for x in coeffs.split(",")]
     except ValueError:
@@ -88,6 +82,18 @@ async def get_tiles(
         raise HTTPException(422, "coeffs must be finite numbers")
     if len(coefficients) > MAX_COEFFICIENTS:
         raise HTTPException(422, f"at most {MAX_COEFFICIENTS} coefficients are allowed")
+    return coefficients
+
+
+@app.get("/api/tiles/{z}/{x}/{y}.png")
+async def get_tiles(
+        request: Request,
+        z: Annotated[int, Path(ge=0, le=MAX_ZOOM)], x: float, y: float,
+        coeffs: str,
+        n: Annotated[int, Query(ge=1, le=MAX_N)],
+        iterations: Annotated[int, Query(ge=1, le=MAX_ITERATIONS)],
+):
+    coefficients = validate_tile_request(coeffs)
     real, img = get_zxy_complex_space_offset(z, x, y, n)
     task = Task(0, np.polynomial.Polynomial(coefficients), real, img, iterations=iterations)
     future = get_entrypoints_manager(request).submit_task_to_local_pool_nowait(task)
