@@ -104,8 +104,13 @@ async def get_tiles(
         if disconnect in done:
             return Response(status_code=499)  # client closed the request, nobody will read this
         raise RuntimeError("Task failed, probably timeout")
+    worker_result = asyncio_future.result()
+    if worker_result is None:
+        # the worker catches its own exceptions, logs them and returns None
+        logger.error(f"Tile {z}/{x}/{y} failed in worker")
+        raise HTTPException(500, "Tile computation failed")
     logger.info(f"Tile {z}/{x}/{y} finished")
-    _, result = asyncio_future.result()
+    _, result = worker_result
     buffer = await run_in_threadpool(produce_png_buffer_from_rcm, result)
     return Response(buffer.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
