@@ -92,7 +92,7 @@ async def get_tiles(
     task = Task(0, np.polynomial.Polynomial(coefficients), real, img, iterations=iterations)
     future = get_entrypoints_manager(request).submit_task_to_local_pool_nowait(task)
     if future is None:
-        raise RuntimeError("Local workers are not running")
+        raise HTTPException(503, "Local workers are not running")
     asyncio_future = asyncio.wrap_future(future)
     disconnect = asyncio.create_task(_wait_for_disconnect(request))
     try:
@@ -106,7 +106,7 @@ async def get_tiles(
         logger.info(f"Tile {z}/{x}/{y} cancelled ({cancel_reason}), removed from queue: {removed_from_queue}")
         if disconnect in done:
             return Response(status_code=499)  # client closed the request, nobody will read this
-        raise RuntimeError("Task failed, probably timeout")
+        raise HTTPException(504, "Tile computation timed out")
     worker_result = asyncio_future.result()
     if worker_result is None:
         # the worker catches its own exceptions, logs them and returns None
