@@ -8,6 +8,7 @@ import asyncio
 import logging
 import math
 import os
+from concurrent.futures.process import BrokenProcessPool
 from contextlib import asynccontextmanager
 from typing import (
     Annotated,
@@ -55,6 +56,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 # The frontend is served from a different origin and needs CORS to read the health check
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+
+# A dead worker process breaks the pool permanently. Fail fast and let the container runtime restart us;
+# os._exit because a raised exception would just be turned into a 500 by uvicorn and the server would keep running
+@app.exception_handler(BrokenProcessPool)
+async def _exit_on_broken_pool(request: Request, exc: BrokenProcessPool):
+    logger.critical(f"Process pool is broken, exiting so the container gets restarted: {exc}")
+    os._exit(1)
 
 #  bare app.state doesn't support typing
 def get_entrypoints_manager(request: Request) -> EntrypointsManager:
